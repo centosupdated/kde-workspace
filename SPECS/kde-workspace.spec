@@ -10,7 +10,7 @@
 Summary: KDE Workspace
 Name:    kde-workspace
 Version: 4.10.5
-Release: 7%{?dist}
+Release: 17%{?dist}
 License: GPLv2
 URL:     https://projects.kde.org/projects/kde/kde-workspace
 %global revision %(echo %{version} | cut -d. -f3)
@@ -113,6 +113,12 @@ Patch57: kde-workspace-4.8.0-bug796969.patch
 # contains a small hack, to be fixed properly soon
 Patch62: kde-workspace-4.10.2-systemd-displaymanager.patch
 
+# add a new panel to bottom by default
+Patch63: kde-workspace-bz#1067111-panel-placing.patch
+
+# fix some warnings from coverity scan
+Patch64: kde-workspace-4.10.5-coverity-scan.patch
+
 ## upstream patches
 Patch100: kde-workspace-4.11-bz#921781-check-max-viewport-size.patch
 Patch101: kde-workspace-4.10-bz#921742.patch
@@ -120,6 +126,7 @@ Patch102: kde-workspace-4.10.5-CVE-2013-4132.patch
 Patch103: kde-workspace-4.10.5-CVE-2013-4133.patch
 Patch104: kde-workspace-4.10.x-bz#1001708.patch
 Patch105: kde-workspace-4.10.x-bz#1001727.patch
+Patch106: kde-workspace-4.10.5-rhbz990146.patch
 
 ## plasma active patches
 
@@ -130,6 +137,8 @@ Patch210: kdebase-workspace-4.5.90-no_HAL2.patch
 
 # rhel patches
 Patch300: kde-workspace-4.8.3-webkit.patch
+Patch301: kde-workspace-4.10.5-bz#1063302-branding.patch
+Patch302: kde-workspace-exclude_kdm.patch
 
 ## trunk patches
 
@@ -467,6 +476,8 @@ Requires: akonadi
 %patch55 -p1 -b .BUILD_KCM_RANDR
 %patch57 -p1 -b .bug796969
 %patch62 -p1 -b .systemd-displaymanager
+%patch63 -p1 -b .panel-placing
+%patch64 -p1 -b .coverity-scan
 
 # upstream patches
 %patch100 -p1 -b .bug921781
@@ -475,6 +486,7 @@ Requires: akonadi
 %patch103 -p1 -b .CVE-2013-4133
 %patch104 -p1 -b .bz#1001708
 %patch105 -p1 -b .bz#1001727
+%patch106 -p1 -b .bz#990146
 
 # Fedora patches
 %if 0%{?fedora} && 0%{?rhel} > 6
@@ -485,6 +497,10 @@ Requires: akonadi
 # rhel patches
 %if ! 0%{?webkit}
 %patch300 -p1 -b .webkit
+%endif
+%patch301 -p1 -b .branding
+%if ! 0%{?kdm}
+%patch302 -p1 -b .bz#1070140
 %endif
 
 # trunk patches
@@ -515,6 +531,8 @@ make install/fast DESTDIR=%{buildroot} -C %{_target_platform}
 
 # xsession support
 mkdir -p %{buildroot}%{_datadir}/xsessions/
+
+%if 0%{?kdm}
 mv %{buildroot}%{_kde4_appsdir}/kdm/sessions/kde-plasma.desktop \
    %{buildroot}%{_kde4_appsdir}/kdm/sessions/kde-plasma-safe.desktop \
    %{buildroot}%{_datadir}/xsessions/
@@ -530,6 +548,10 @@ mkdir -p %{buildroot}%{_kde4_appsdir}/kdm/faces
 pushd %{buildroot}%{_kde4_appsdir}/kdm/faces
 ln -sf ../pics/users/%{default_face_icon} .default.face.icon
 popd
+%else
+install -p -m644 kdm/kfrontend/sessions/kde-plasma.desktop.cmake %{buildroot}%{_datadir}/xsessions/kde-plasma.desktop
+install -p -m644 kdm/kfrontend/sessions/kde-plasma-safe.desktop.cmake %{buildroot}%{_datadir}/xsessions/kde-plasma-safe.desktop
+%endif
 
 # unpackaged files
 rm -rfv %{buildroot}%{_kde4_appsdir}/ksplash/Themes/Default/
@@ -537,12 +559,14 @@ rm -rfv %{buildroot}%{_kde4_appsdir}/ksplash/Themes/Default/
 # fix documentation multilib conflict in index.cache
 for f in kcontrol/colors kmenuedit kcontrol/windowbehaviour kcontrol/kwindecoration \
    kcontrol/khotkeys kdm ksysguard ; do
-   bunzip2 %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache.bz2
-   sed -i -e 's!name="id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
-   sed -i -e 's!#id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
-   sed -i -e 's!href="#ftn.id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
-   sed -i -e 's!id="ftn.id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
-   bzip2 -9 %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+   if [ -f %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache.bz2 ] ; then
+     bunzip2 %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache.bz2
+     sed -i -e 's!name="id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+     sed -i -e 's!#id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+     sed -i -e 's!href="#ftn.id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+     sed -i -e 's!id="ftn.id[a-z]*[0-9]*"!!g' %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+     bzip2 -9 %{buildroot}%{_kde4_docdir}/HTML/en/$f/index.cache
+   fi
 done
 
 # install manpage
@@ -656,7 +680,6 @@ fi
 
 %{_kde4_configdir}/activities.knsrc
 %{_kde4_configdir}/aurorae.knsrc
-%{_kde4_configdir}/background.knsrc
 %{_kde4_configdir}/ksplash.knsrc
 %{_kde4_configdir}/kwineffect.knsrc
 %{_kde4_configdir}/kwinscripts.knsrc
@@ -667,7 +690,10 @@ fi
 %{_kde4_configdir}/xcursor.knsrc
 
 %{_kde4_datadir}/kde4/services/*
+%{_datadir}/xsessions/*.desktop
+%if 0%{?kdm}
 %exclude %{_kde4_datadir}/kde4/services/kdm.desktop
+%endif
 %{_kde4_datadir}/kde4/servicetypes/*
 %{_kde4_datadir}/sounds/pop.wav
 %{_kde4_datadir}/autostart/klipper.desktop
@@ -677,7 +703,6 @@ fi
 %{_kde4_datadir}/applications/kde4/*
 %{_sysconfdir}/dbus-1/system.d/org.kde.fontinst.conf
 %{_sysconfdir}/dbus-1/system.d/org.kde.kcontrol.kcmclock.conf
-%{_sysconfdir}/dbus-1/system.d/org.kde.kcontrol.kcmkdm.conf
 %{_sysconfdir}/dbus-1/system.d/org.kde.powerdevil.backlighthelper.conf
 %{_datadir}/dbus-1/interfaces/com.canonical.AppMenu.Registrar.xml
 %{_datadir}/dbus-1/interfaces/org.kde.kded.appmenu.xml
@@ -689,10 +714,8 @@ fi
 %{_datadir}/dbus-1/services/org.kde.krunner.service
 %{_datadir}/dbus-1/system-services/org.kde.fontinst.service
 %{_datadir}/dbus-1/system-services/org.kde.kcontrol.kcmclock.service
-%{_datadir}/dbus-1/system-services/org.kde.kcontrol.kcmkdm.service
 %{_datadir}/dbus-1/system-services/org.kde.powerdevil.backlighthelper.service
 %{_kde4_datadir}/config.kcfg/*
-%{_datadir}/xsessions/*.desktop
 %{_kde4_docdir}/HTML/en/kfontview/
 %{_kde4_docdir}/HTML/en/kcontrol/
 %exclude %{_kde4_docdir}/HTML/en/kcontrol/colors/
@@ -710,7 +733,9 @@ fi
 %{_kde4_libdir}/kde4/ion_*.so
 %{_kde4_libdir}/kde4/kcm_*.so
 %exclude %{_kde4_libdir}/kde4/kcm_colors.so
+%if 0%{?kdm}
 %exclude %{_kde4_libdir}/kde4/kcm_kdm.so
+%endif
 %{_kde4_libdir}/kde4/kded_*.so
 %{_kde4_libdir}/kde4/keyboard_layout_widget.so
 %{_kde4_libdir}/kde4/krunner_*.so
@@ -744,8 +769,6 @@ fi
 %{_kde4_libdir}/kde4/solid_*.so
 %{_kde4_libexecdir}/kcheckpass
 %{_kde4_libexecdir}/kcmdatetimehelper
-%{_kde4_libexecdir}/kcmkdmhelper
-%{_kde4_libexecdir}/krootimage
 %{_kde4_libexecdir}/kscreenlocker_greet
 %{_kde4_libexecdir}/kwin_killer_helper
 %{_kde4_libexecdir}/kwin_opengl_test
@@ -795,7 +818,6 @@ fi
 %{_kde4_configdir}/kfontinst.knsrc
 %{_polkit_qt_policydir}/org.kde.fontinst.policy
 %{_polkit_qt_policydir}/org.kde.kcontrol.kcmclock.policy
-%{_polkit_qt_policydir}/org.kde.kcontrol.kcmkdm.policy
 %{_polkit_qt_policydir}/org.kde.powerdevil.backlighthelper.policy
 %{_kde4_appsdir}/kfontinst/
 %{_kde4_appsdir}/kfontview/
@@ -893,6 +915,7 @@ fi
 %{_kde4_appsdir}/color-schemes/Zion.colors
 %{_kde4_appsdir}/color-schemes/ZionReversed.colors
 
+%if 0%{?kdm}
 %files -n kdm
 %{_kde4_bindir}/genkdmconf
 %{_kde4_bindir}/kdm
@@ -901,6 +924,7 @@ fi
 %{_kde4_libexecdir}/kdm_config
 %{_kde4_libexecdir}/kdm_greet
 %{_kde4_configdir}/kdm.knsrc
+%{_kde4_configdir}/background.knsrc
 %{_kde4_docdir}/HTML/en/kdm/
 %dir %{_kde4_appsdir}/doc
 %{_kde4_appsdir}/doc/kdm/
@@ -911,6 +935,11 @@ fi
 %{_kde4_appsdir}/kdm/programs/
 %dir %{_kde4_appsdir}/kdm/themes/
 %{_kde4_datadir}/kde4/services/kdm.desktop
+%{_sysconfdir}/dbus-1/system.d/org.kde.kcontrol.kcmkdm.conf
+%{_datadir}/dbus-1/system-services/org.kde.kcontrol.kcmkdm.service
+%{_kde4_libexecdir}/kcmkdmhelper
+%{_kde4_libexecdir}/krootimage
+%{_polkit_qt_policydir}/org.kde.kcontrol.kcmkdm.policy
 
 %files -n kdm-themes
 %{_kde4_appsdir}/kdm/themes/ariya/
@@ -919,8 +948,8 @@ fi
 %{_kde4_appsdir}/kdm/themes/horos/
 %{_kde4_appsdir}/kdm/themes/oxygen/
 %{_kde4_appsdir}/kdm/themes/oxygen-air/
-# not sure why this is included in kdm sources... ? -- rex
 %{_kde4_datadir}/wallpapers/stripes.png*
+%endif
 
 %files -n kgreeter-plugins
 %{_kde4_libdir}/kde4/kgreet_classic.so
@@ -1029,6 +1058,36 @@ fi
 
 
 %changelog
+* Thu Mar 06 2014 Jan Grulich <jgrulich@redhat.com> - 4.10.5-17
+- Fix some warnings from coverity scan
+
+* Tue Mar 04 2014 Jan Grulich <jgrulich@redhat.com> - 4.10.5-16
+- Last try to fix rhbz#1067111
+
+* Sat Mar 01 2014 Jan Grulich <jgrulich@redhat.com> - 4.10.5-15
+- Really resolves: rhbz#1067111
+
+* Fri Feb 28 2014 Than Ngo <than@redhat.com> - 4.10.5-14
+- add missing xsessions
+
+* Thu Feb 27 2014 Than Ngo <than@redhat.com> - 4.10.5-13
+- Exclude kdm
+
+* Mon Feb 24 2014 Jan Grulich <jgrulich@redhat.com> - 4.10.5-12
+- Resolves: rhbz#1067111 - adding second panel on second monitor places panel on top
+
+* Wed Feb 19 2014 Than Ngo <than@redhat.com> - 4.10.5-11
+- fix branding issue
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 4.10.5-10
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 4.10.5-9
+- Mass rebuild 2013-12-27
+
+* Fri Dec 06 2013 Lukáš Tinkl <ltinkl@redhat.com> - 4.10.5-8
+- Resolves: rhbz#990146 - Timezone changed to Bratislava instead of Prague
+
 * Wed Oct 30 2013 Than Ngo <than@redhat.com> - 4.10.5-7
 - bz#1001708, Out of range date
 - bz#1001727, "RTC time" is not changed when using time server
