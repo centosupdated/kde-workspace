@@ -10,7 +10,7 @@
 Summary: KDE Workspace
 Name:    kde-workspace
 Version: 4.10.5
-Release: 17%{?dist}
+Release: 18%{?dist}
 License: GPLv2
 URL:     https://projects.kde.org/projects/kde/kde-workspace
 %global revision %(echo %{version} | cut -d. -f3)
@@ -549,8 +549,8 @@ pushd %{buildroot}%{_kde4_appsdir}/kdm/faces
 ln -sf ../pics/users/%{default_face_icon} .default.face.icon
 popd
 %else
-install -p -m644 kdm/kfrontend/sessions/kde-plasma.desktop.cmake %{buildroot}%{_datadir}/xsessions/kde-plasma.desktop
-install -p -m644 kdm/kfrontend/sessions/kde-plasma-safe.desktop.cmake %{buildroot}%{_datadir}/xsessions/kde-plasma-safe.desktop
+install -p -m644 kdm/kfrontend/sessions/kde-plasma.desktop.cmake %{buildroot}%{_datadir}/xsessions/1-kde-plasma-standard.desktop
+install -p -m644 kdm/kfrontend/sessions/kde-plasma-safe.desktop.cmake %{buildroot}%{_datadir}/xsessions/2-kde-plasma-safe.desktop
 %endif
 
 # unpackaged files
@@ -1058,6 +1058,9 @@ fi
 
 
 %changelog
+* Mon Apr 28 2014 Than Ngo <than@redhat.com> - 4.10.5-18
+- Resolves: bz#1091087
+
 * Thu Mar 06 2014 Jan Grulich <jgrulich@redhat.com> - 4.10.5-17
 - Fix some warnings from coverity scan
 
