@@ -10,7 +10,7 @@
 Summary: KDE Workspace
 Name:    kde-workspace
 Version: 4.10.5
-Release: 18%{?dist}
+Release: 21%{?dist}
 License: GPLv2
 URL:     https://projects.kde.org/projects/kde/kde-workspace
 %global revision %(echo %{version} | cut -d. -f3)
@@ -81,6 +81,12 @@ Patch27: kde-workspace-4.10.2-kdm-logind-multiseat.patch
 Patch28: kde-workspace-4.10.5-ksysguardd-setgroups.patch
 Patch29: kde-workspace-4.10.5-initgroups.patch
 
+# hide generalWidget, jovie is disable
+Patch30: kde-workspace-4.10.5-bz#1060058.patch
+
+# apps fail in KDE with unknown color name BACKGROUND
+Patch31: kde-workspace-4.10.5-bz#1043686-cpp.patch
+
 ## upstreamable patches:
 # "keyboard stops working", https://bugs.kde.org/show_bug.cgi?id=171685#c135
 Patch50: kde-workspace-4.7.80-kde#171685.patch
@@ -127,6 +133,10 @@ Patch103: kde-workspace-4.10.5-CVE-2013-4133.patch
 Patch104: kde-workspace-4.10.x-bz#1001708.patch
 Patch105: kde-workspace-4.10.x-bz#1001727.patch
 Patch106: kde-workspace-4.10.5-rhbz990146.patch
+Patch107: kde-workspace-4.10.5-solid-bz#1109987.patch
+Patch108: kde-workspace-4.11-bz#1040678.patch
+Patch109: kde-workspace-4.11-bz#1090492.patch
+Patch110: kde-workspace-4.11-bz#1109936.patch
 
 ## plasma active patches
 
@@ -466,6 +476,8 @@ Requires: akonadi
 %patch27 -p1 -b .kdm_logind
 %patch28 -p1 -b .ksysguardd-setgroups
 %patch29 -p1 -b .kdm_greet-initgroups
+%patch30 -p1 -b .bz#1060058
+%patch31 -p1 -b .bz#1043686
 
 # upstreamable patches
 %patch50 -p1 -b .kde#171685
@@ -487,6 +499,10 @@ Requires: akonadi
 %patch104 -p1 -b .bz#1001708
 %patch105 -p1 -b .bz#1001727
 %patch106 -p1 -b .bz#990146
+%patch107 -p1 -b .bz#1109987
+%patch108 -p1 -b .bz#1040678
+%patch109 -p1 -b .bz#1090492
+%patch110 -p1 -b .bz#1109936
 
 # Fedora patches
 %if 0%{?fedora} && 0%{?rhel} > 6
@@ -1058,6 +1074,20 @@ fi
 
 
 %changelog
+* Tue Sep 02 2014 Daniel Vrátil <dvratil@redhat.com> - 4.10.5-21
+- Resolves: bz#1090492 - changing calendar settings does not appear in plasmoid until month changed (fixed patch)
+- Resolves: bz#1109936 - incorrect dispaly corner detection with multiple displays (fixed patch)
+
+* Wed Aug 20 2014 Than Ngo <than@redhat.com> - 4.10.5-20
+- Resolves: bz#1040678 - cannot assign custom keyboard shortcut for Show Desktop Grid
+- Resolves: bz#1090492 - changing calendar settings does not appear in plasmoid until month changed
+- Resolves: bz#1109936 - incorrect dispaly corner detection with multiple displays
+
+* Mon Aug 18 2014 Than Ngo <than@redhat.com> - 4.10.5-19
+- Resolves: bz#1109987
+- Resolves: bz#1060058
+- Resolves: bz#1043686
+
 * Mon Apr 28 2014 Than Ngo <than@redhat.com> - 4.10.5-18
 - Resolves: bz#1091087
 
