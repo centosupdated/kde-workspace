@@ -1,18 +1,24 @@
---- kde-workspace-4.10.2/CMakeLists.txt.kdm_logind	2013-03-29 09:35:09.542235739 +0100
-+++ kde-workspace-4.10.2/CMakeLists.txt	2013-04-10 15:17:35.941332970 +0200
-@@ -76,6 +76,9 @@ if(Q_WS_X11)
-   endif(NOT X11_Xcursor_FOUND)
+diff -up kde-workspace-4.10.90/CMakeLists.txt.kdm_logind kde-workspace-4.10.90/CMakeLists.txt
+--- kde-workspace-4.10.90/CMakeLists.txt.kdm_logind	2013-06-27 16:27:30.199895076 -0500
++++ kde-workspace-4.10.90/CMakeLists.txt	2013-06-27 16:30:25.167008304 -0500
+@@ -128,6 +128,13 @@ if(Q_WS_X11)
+   endif()
  endif(Q_WS_X11)
  
 +macro_optional_find_package(Systemd)
-+macro_log_feature(SYSTEMD_FOUND "systemd" "Init and service manager for Linux" "http://www.freedesktop.org/wiki/Software/systemd" FALSE "" "Provides automatic multi-seat, session and power management features")
++set_package_properties(Systemd PROPERTIES DESCRIPTION "Init and service manager for Linux"
++                       URL "http://www.freedesktop.org/wiki/Software/systemd"
++                       TYPE OPTIONAL
++                       PURPOSE "Provides automatic multi-seat, session and power management features"
++                      )
 +
- macro_optional_find_package(GLIB2)
- macro_log_feature(GLIB2_FOUND "glib2" "Low-level core library for data structure handling, portability wrappers, etc." "http://www.gtk.org" FALSE "2.x" "Needed to build the kxkb keyboard map control program and provide XMMS support in the Now Playing Plasma data engine")
- 
---- kde-workspace-4.10.2/cmake/modules/CMakeLists.txt.kdm_logind	2013-03-01 07:32:23.652864293 +0100
-+++ kde-workspace-4.10.2/cmake/modules/CMakeLists.txt	2013-04-10 15:17:35.941332970 +0200
-@@ -9,6 +9,7 @@ set(cmakeFiles FindCkConnector.cmake
+ macro_optional_find_package(GLIB2 2.0)
+ set_package_properties(GLIB2 PROPERTIES DESCRIPTION "Low-level core library for data structure handling, portability wrappers, etc."
+                        URL "http://www.gtk.org"
+diff -up kde-workspace-4.10.90/cmake/modules/CMakeLists.txt.kdm_logind kde-workspace-4.10.90/cmake/modules/CMakeLists.txt
+--- kde-workspace-4.10.90/cmake/modules/CMakeLists.txt.kdm_logind	2013-06-10 13:51:11.000000000 -0500
++++ kde-workspace-4.10.90/cmake/modules/CMakeLists.txt	2013-06-27 16:27:30.199895076 -0500
+@@ -8,6 +8,7 @@ set(cmakeFiles FindCkConnector.cmake
                 FindOpenGLES.cmake
                 FindPAM.cmake
                 FindSensors.cmake
@@ -20,8 +26,9 @@
                 PkgConfigGetVar.cmake
                 UnixAuth.cmake )
  
---- kde-workspace-4.10.2/cmake/modules/FindSystemd.cmake.kdm_logind	2013-04-10 15:17:35.941332970 +0200
-+++ kde-workspace-4.10.2/cmake/modules/FindSystemd.cmake	2013-04-10 16:20:41.270790058 +0200
+diff -up kde-workspace-4.10.90/cmake/modules/FindSystemd.cmake.kdm_logind kde-workspace-4.10.90/cmake/modules/FindSystemd.cmake
+--- kde-workspace-4.10.90/cmake/modules/FindSystemd.cmake.kdm_logind	2013-06-27 16:27:30.200895065 -0500
++++ kde-workspace-4.10.90/cmake/modules/FindSystemd.cmake	2013-06-27 16:27:30.200895065 -0500
 @@ -0,0 +1,39 @@
 +# Finds systemd and its libraries
 +# Not a huge module but sufficient for now
@@ -62,8 +69,31 @@
 +       NOT LIBSYSTEMD_DAEMON_FOUND AND
 +       NOT LIBSYSTEMD_LOGIN_FOUND AND
 +       NOT LIBSYSTEMD_ID128_FOUND)
---- kde-workspace-4.10.2/kdm/backend/dm.c.kdm_logind	2013-04-10 15:17:35.916333005 +0200
-+++ kde-workspace-4.10.2/kdm/backend/dm.c	2013-04-10 15:17:35.942332969 +0200
+diff -up kde-workspace-4.10.90/kdm/backend/CMakeLists.txt.kdm_logind kde-workspace-4.10.90/kdm/backend/CMakeLists.txt
+--- kde-workspace-4.10.90/kdm/backend/CMakeLists.txt.kdm_logind	2013-05-28 13:38:21.000000000 -0500
++++ kde-workspace-4.10.90/kdm/backend/CMakeLists.txt	2013-06-27 16:27:30.201895054 -0500
+@@ -45,6 +45,10 @@ if (SECURE_RPC)
+ 		rpcauth.c
+ 	)
+ endif (SECURE_RPC)
++if(LIBSYSTEMD_LOGIN_FOUND AND LIBSYSTEMD_DAEMON_FOUND)
++    add_definitions( -DWITH_SYSTEMD=1 )
++    set(KDM_SYSTEMD_LIBRARIES ${LIBSYSTEMD_DAEMON_LIBRARIES} ${LIBSYSTEMD_LOGIN_LIBRARIES} )
++endif(LIBSYSTEMD_LOGIN_FOUND AND LIBSYSTEMD_DAEMON_FOUND)
+ macro_add_file_dependencies(dm.h ${confci})
+ macro_add_file_dependencies(error.c ${CMAKE_CURRENT_SOURCE_DIR}/printf.c)
+ kde4_add_executable(kdm NOGUI ${kdm_SRCS})
+@@ -61,6 +65,7 @@ target_link_libraries( kdm
+ 	${NSL_LIBRARIES}
+ 	${RESOLV_LIBRARIES}
+ 	${SOCKET_LIBRARIES}
++	${KDM_SYSTEMD_LIBRARIES}
+ )
+ if (CKCONNECTOR_FOUND)
+ 	include_directories(${CKCONNECTOR_INCLUDE_DIR} ${DBUS_INCLUDE_DIR} ${DBUS_ARCH_INCLUDE_DIR})
+diff -up kde-workspace-4.10.90/kdm/backend/dm.c.kdm_logind kde-workspace-4.10.90/kdm/backend/dm.c
+--- kde-workspace-4.10.90/kdm/backend/dm.c.kdm_logind	2013-06-27 16:27:30.184895241 -0500
++++ kde-workspace-4.10.90/kdm/backend/dm.c	2013-06-27 16:27:30.201895054 -0500
 @@ -50,6 +50,23 @@ from the copyright holder.
  # include <sys/vt.h>
  #endif
@@ -200,7 +230,7 @@
 +            if (!link->systemd_seat)
 +                continue;
 +            /* see if the can_graphical property didn't change */
-+            if (strcmp(*iter_name, link->systemd_seat)) {
++            if (strcmp(*iter_name, link->systemd_seat) == 0) {
 +                if (!can_graphical) {
 +                    free(link->systemd_seat);
 +                    link->systemd_seat = NULL;
@@ -272,48 +302,62 @@
  static void
  checkDisplayStatus(struct display *d)
  {
---- kde-workspace-4.10.2/kdm/backend/dm.h.kdm_logind	2013-04-10 15:17:35.917333004 +0200
-+++ kde-workspace-4.10.2/kdm/backend/dm.h	2013-04-10 15:17:35.942332969 +0200
+diff -up kde-workspace-4.10.90/kdm/backend/dm.h.kdm_logind kde-workspace-4.10.90/kdm/backend/dm.h
+--- kde-workspace-4.10.90/kdm/backend/dm.h.kdm_logind	2013-06-27 16:27:30.184895241 -0500
++++ kde-workspace-4.10.90/kdm/backend/dm.h	2013-06-27 16:27:30.201895054 -0500
 @@ -306,6 +306,9 @@ struct display {
      char *greeterAuthFile;      /* file to store authorization for greeter in */
      
-     int plymouth_is_running;    /* Plymouth's status */
+     int plymouth_vt;            /* Plymouth's VT nr */
 +#ifdef WITH_SYSTEMD
 +    char *systemd_seat;
 +#endif
  };
  
  #define d_location   1
---- kde-workspace-4.10.2/kdm/backend/CMakeLists.txt.kdm_logind	2013-03-01 07:32:24.152858104 +0100
-+++ kde-workspace-4.10.2/kdm/backend/CMakeLists.txt	2013-04-10 15:17:35.942332969 +0200
-@@ -45,6 +45,10 @@ if (SECURE_RPC)
- 		rpcauth.c
- 	)
- endif (SECURE_RPC)
-+if(LIBSYSTEMD_LOGIN_FOUND AND LIBSYSTEMD_DAEMON_FOUND)
-+    add_definitions( -DWITH_SYSTEMD=1 )
-+    set(KDM_SYSTEMD_LIBRARIES ${LIBSYSTEMD_DAEMON_LIBRARIES} ${LIBSYSTEMD_LOGIN_LIBRARIES} )
-+endif(LIBSYSTEMD_LOGIN_FOUND AND LIBSYSTEMD_DAEMON_FOUND)
- macro_add_file_dependencies(dm.h ${confci})
- macro_add_file_dependencies(error.c ${CMAKE_CURRENT_SOURCE_DIR}/printf.c)
- kde4_add_executable(kdm NOGUI ${kdm_SRCS})
-@@ -60,6 +64,7 @@ target_link_libraries( kdm
- 	${NSL_LIBRARIES}
- 	${RESOLV_LIBRARIES}
- 	${SOCKET_LIBRARIES}
-+	${KDM_SYSTEMD_LIBRARIES}
- )
- if (CKCONNECTOR_FOUND)
- 	include_directories(${CKCONNECTOR_INCLUDE_DIR} ${DBUS_INCLUDE_DIR} ${DBUS_ARCH_INCLUDE_DIR})
---- kde-workspace-4.10.2/kdm/backend/server.c.kdm_logind	2013-04-10 15:17:35.917333004 +0200
-+++ kde-workspace-4.10.2/kdm/backend/server.c	2013-04-10 15:17:35.942332969 +0200
-@@ -70,6 +70,21 @@ prepareServerArgv(struct display *d, con
+diff -up kde-workspace-4.10.90/kdm/backend/server.c.kdm_logind kde-workspace-4.10.90/kdm/backend/server.c
+--- kde-workspace-4.10.90/kdm/backend/server.c.kdm_logind	2013-06-27 16:27:30.184895241 -0500
++++ kde-workspace-4.10.90/kdm/backend/server.c	2013-06-27 16:27:30.201895054 -0500
+@@ -43,6 +43,7 @@ from the copyright holder.
+ #include <stdio.h>
+ #include <signal.h>
+ 
++#define SYSTEMD_X_WRAPPER "/lib/systemd/systemd-multi-seat-x"
+ 
+ struct display *startingServer;
+ time_t serverTimeout = TO_INF;
+@@ -55,9 +56,18 @@ prepareServerArgv(struct display *d, con
+     char vtstr[8];
+ #endif
+ 
+-    if (!(argv = parseArgs(0, d->serverCmd)) ||
+-        !(argv = addStrArr(argv, d->name, -1)))
++#if WITH_SYSTEMD
++    FILE *tmpFile = NULL;
++    if ((tmpFile = fopen(SYSTEMD_X_WRAPPER, "rb")) != NULL && fclose(tmpFile) == 0) {
++        if (!(argv = parseArgs(0, SYSTEMD_X_WRAPPER)) || !(argv = addStrArr(argv, d->name, -1))) {
++            exit(47);
++        }
++    }
++    else
++#endif
++    if (!(argv = parseArgs(0, d->serverCmd)) || !(argv = addStrArr(argv, d->name, -1))) {
+         exit(47);
++    }
+ #ifdef HAVE_VTS
+     if (d->serverVT &&
+         !(argv = addStrArr(argv, vtstr,
+@@ -70,6 +80,25 @@ prepareServerArgv(struct display *d, con
      if (!changeUser(d->serverUID, d->authFile))
          exit(47);
  
 +#ifdef WITH_SYSTEMD
 +    if (d->systemd_seat) {
 +        if (!(argv = parseArgs(argv, "-seat")))
++            exit(47);
++        if (!(argv = parseArgs(argv, d->systemd_seat)))
++            exit(47);
++        if (!(argv = parseArgs(argv, "-layout")))
 +            exit(47);
 +        if (!(argv = parseArgs(argv, d->systemd_seat)))
 +            exit(47);
@@ -329,3 +373,33 @@
      return argv;
  }
  
+--- kde-workspace-4.10.2/kdm/backend/client.c.kdm_logind
++++ kde-workspace-4.10.2/kdm/backend/client.c
+@@ -1460,6 +1460,14 @@ startClient(volatile int *pid)
+ #endif
+     userEnviron = inheritEnv(env, envvars);
+     env = systemEnv(0, curuser);
++#ifdef WITH_SYSTEMD
++    if (td->systemd_seat) {
++        char *envbuf;
++        ASPrintf(&envbuf, "XDG_SEAT=%s", td->systemd_seat);
++        pam_putenv(pamh, envbuf);
++        env = setEnv(env, "XDG_SEAT", td->systemd_seat);
++    }
++#endif
+     systemEnviron = setEnv(env, "HOME", p->pw_dir);
+     debug("user environment:\n%[|''>'\n's"
+           "system environment:\n%[|''>'\n's"
+--- kde-workspace-4.10.2/kdm/backend/session.c.kdm_logind
++++ kde-workspace-4.10.2/kdm/backend/session.c
+@@ -437,6 +437,10 @@ openGreeter()
+ 
+     grttalk.pipe = &grtproc.pipe;
+     env = systemEnv(dupEnv(), 0);
++#ifdef WITH_SYSTEMD
++    if (td->systemd_seat)
++        env = setEnv(env, "XDG_SEAT", td->systemd_seat);
++#endif
+     if (gOpen(&grtproc, (char **)0, "_greet", env, name,
+               greeterUID, td->greeterAuthFile, &td->gpipe))
+         sessionExit(EX_UNMANAGE_DPY);
