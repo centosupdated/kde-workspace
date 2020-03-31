@@ -22,7 +22,7 @@
 Summary: KDE Workspace
 Name:    kde-workspace
 Version: 4.11.19
-Release: 13%{?dist}
+Release: 15%{?dist}
 License: GPLv2
 URL:     https://projects.kde.org/projects/kde/kde-workspace
 Source0: http://download.kde.org/stable/applications/src/14.12.1/kde-workspace-%{version}.tar.xz
@@ -175,6 +175,12 @@ Patch71: kde-workspace-sanitise-notification-html.patch
 
 # Bug 1611762 - ksysguardd: "internal buffer too small to read /proc/cpuinfo" when running with many CPUs
 Patch72: kde-workspace-ksysguard-increase-cpu-buffer.patch
+
+# Bug 1677641 - Plastik theme shows defunct close button on non deletable gtk window
+Patch73: kde-workspace-plastik-do-not-show-disabled-buttons.patch
+
+# Bug 1698048 - KDE Task Manager always groups programs even when 'Only when the taskbar is full' is checked
+Patch74: kde-workspace-taskmanager-check-if-full-when-item-from-group-is-removed.patch
 
 ## upstream patches
 Patch101: kde-workspace-4.10-bz#921742.patch
@@ -613,6 +619,8 @@ Conflicts: kde-workspace < 4.11.15-3
 %patch70 -p1 -b .kscreenlocker-greeter-unlock-just-once
 %patch71 -p1 -b .sanitise-notification-html
 %patch72 -p1 -b .ksysguard-increase-cpu-buffer
+%patch73 -p1 -b .plastik-do-not-show-disabled-buttons
+%patch74 -p1 -b .taskmanager-check-if-full-when-item-from-group-is-removed
 
 # upstream patches
 %patch101 -p1 -b .bug921742
@@ -1380,7 +1388,18 @@ fi
 %endif
 
 %changelog
-* Tue Feb 12 2019 Jan Grulich <jgrulich@redhat.com> - 4.11-19-13
+* Wed Dec 04 2019 Jan Grulich <jgrulich@redhat.com> - 4.11.19-15
+- Fix curly bracket in the patch for Plastik decoration theme
+  Resolves: bz#1779401
+
+* Mon Aug 05 2019 Jan Grulich <jgrulich@redhat.com> - 4.11.19-14
+- Do not show disabled buttons in Plastik decoration theme
+  Resolves: bz#1677641
+
+- Taskmanager: dismiss group when application is closed and there is enough space
+  Resolve: bz#1698048
+
+* Tue Feb 12 2019 Jan Grulich <jgrulich@redhat.com> - 4.11.19-13
 - Sanitise notification HTML
   Resolves: bz#1568853
 
