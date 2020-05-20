@@ -17,7 +17,7 @@ index 77676bf..6772d06 100644
 +            if (buttons[i] == 'A') {
 +                if (!decoration.maximizeable) {
 +                    continue;
-+                    {
++                }
 +            }
 +            if (buttons[i] == 'X') {
 +                if (!decoration.closeable) {
