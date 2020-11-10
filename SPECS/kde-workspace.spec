@@ -22,7 +22,7 @@
 Summary: KDE Workspace
 Name:    kde-workspace
 Version: 4.11.19
-Release: 15%{?dist}
+Release: 16%{?dist}
 License: GPLv2
 URL:     https://projects.kde.org/projects/kde/kde-workspace
 Source0: http://download.kde.org/stable/applications/src/14.12.1/kde-workspace-%{version}.tar.xz
@@ -174,7 +174,7 @@ Patch70: kde-workspace-kscreenlocker-greeter-unlock-just-once.patch
 Patch71: kde-workspace-sanitise-notification-html.patch
 
 # Bug 1611762 - ksysguardd: "internal buffer too small to read /proc/cpuinfo" when running with many CPUs
-Patch72: kde-workspace-ksysguard-increase-cpu-buffer.patch
+Patch72: kde-workspace-ksysguard-grow-buffer-size-as-needed.patch
 
 # Bug 1677641 - Plastik theme shows defunct close button on non deletable gtk window
 Patch73: kde-workspace-plastik-do-not-show-disabled-buttons.patch
@@ -618,7 +618,7 @@ Conflicts: kde-workspace < 4.11.15-3
 %patch69 -p1 -b .taskmanager-grouping
 %patch70 -p1 -b .kscreenlocker-greeter-unlock-just-once
 %patch71 -p1 -b .sanitise-notification-html
-%patch72 -p1 -b .ksysguard-increase-cpu-buffer
+%patch72 -p1 -b .ksysguard-grow-buffer-size-as-needed
 %patch73 -p1 -b .plastik-do-not-show-disabled-buttons
 %patch74 -p1 -b .taskmanager-check-if-full-when-item-from-group-is-removed
 
@@ -1388,6 +1388,10 @@ fi
 %endif
 
 %changelog
+* Tue Jul 14 2020 Jan Grulich <jgrulich@redhat.com> - 4.11.19-16
+- KSysguard: Increase cpu buffer size in ksysguard
+  Resolves: bz#1856159
+
 * Wed Dec 04 2019 Jan Grulich <jgrulich@redhat.com> - 4.11.19-15
 - Fix curly bracket in the patch for Plastik decoration theme
   Resolves: bz#1779401
